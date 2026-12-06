@@ -22,7 +22,7 @@
       "content": "Write Kconfig names with CONFIG_ in prj.conf examples. Distinguish configurable defaults from resolved values, choice members, hidden symbols, upstream defines, and read-only menu comments. All runtime options are under CONFIG_MRUBYC."
     },
     {
-      "content": "When discussing runtime compatibility or security, link README.md and SECURITY.md. Explain the trusted-bytecode boundary, application impact, and private reporting path at the advisory level."
+      "content": "Follow the README order for requirements, samples, embedding, upgrades, security, limits, configuration, measurement and maintenance. Separate tagged release facts from main; use v4.0.0-tagged links whenever you describe the published version."
     },
     {
       "content": "Distinguish supported configurations, CI coverage on native_sim and qemu_cortex_m3, and physical-board validation. Use the actual test scenarios for claims about observed behavior."
@@ -44,23 +44,23 @@
           "content": "Give two entry points, running the checked-in sample or adding the module to an existing application. Link to the application workflow and to Writing Ruby for Firmware for supported scripting patterns."
         },
         {
-          "content": "Use west.yml, zephyr/module.yml, and the source tree to identify the workspace, sample apps, module (CMake and Kconfig), and vendor runtime. Keep setup steps on the child pages."
+          "content": "Use west.yml and zephyr/module.yml for the workspace and module wiring. Distinguish the firmware VM, built-in classes, Ruby library, allocator and scheduler from the host compiler. Link to Runtime and Memory Measurement for how they work."
         }
       ]
     },
     {
-      "title": "What Is mruby/c?",
-      "purpose": "Explain what mruby/c contributes to small embedded applications and how it relates to Ruby, mruby, and mrbc. Use README.md and the official mruby/c release4.0.0 README.",
+      "title": "Bytecode Trust and Security",
+      "purpose": "Explain the trusted build-time bytecode boundary and private disclosure path using README.md and SECURITY.md.",
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Explain what the VM, built-in classes, embedded Ruby library, allocator, and scheduler each do. Cite vendor/mrubyc/src/mrubyc.h and link to Runtime and Memory Measurement for internals."
+          "content": "Compile trusted Ruby at build time and embed the result in firmware. Do not accept externally supplied bytecode; the RITE0400 header check establishes format compatibility, not safety."
         },
         {
-          "content": "In this revision the runtime is mruby/c 4.0.0, the host compiler is mrbc 4.0.0 from mruby, and the bytecode format is RITE0400. Do not imply general Ruby or mruby library compatibility."
+          "content": "CVE-2026-86547 was fixed upstream after release4.0.0. The unmodified bundled release is not patched. Keep discussion at the advisory level, and use the private GitHub disclosure link in SECURITY.md."
         },
         {
-          "content": "The official mruby/c 4.0.0 README lists RAM usage under 40 KB in its mruby comparison. Its sample_c/sample_include.c reserves a 40 KiB pool. Applications choose their own pool size. Link README.md#memory-footprint-rom-and-ram and Measure ROM and RAM for the Zephyr numbers."
+          "content": "Distinguish trust guidance from accidental compatibility failures, such as RITE0300 rejection. For supported Ruby behavior, link to Writing Ruby for Firmware and README.md#known-limitations."
         }
       ]
     },
@@ -73,10 +73,10 @@
           "content": "State the 32-bit little-endian, non-SMP, multithreading and system clock requirements. Ruby's optional 64-bit Integer does not change the target CPU requirements."
         },
         {
-          "content": "Document Zephyr 3.7.2 LTS, native_sim/native with the host toolchain and 32-bit compiler support, and qemu_cortex_m3 with Zephyr SDK 0.16.9 and QEMU."
+          "content": "Distinguish standalone Zephyr 3.7.2 LTS (SDK 0.16.9, Python 3.13) from nRF Connect SDK v3.4.3 LTS (Nordic Zephyr 4.4.2 fork, bundle 197d1ad490, SDK 1.0.1, Python 3.12.4). Both test 32-bit native_sim with host multilib and qemu_cortex_m3 with Arm tools and QEMU."
         },
         {
-          "content": "Explain the difference between the native_sim/native build qualifier and the Twister native_sim platform name. Link to the test scenarios for what each platform actually exercises."
+          "content": "Distinguish the native_sim/native build qualifier from the Twister native_sim platform name. On NCS, nrf52840dk/nrf52840 and nrf54l15dk/nrf54l15/cpuapp are build-only checks, not physical hardware tests."
         }
       ]
     },
@@ -86,7 +86,7 @@
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Use the samples' CMakeLists.txt, prj.conf, and sample.yaml files to show board commands, required configuration, and expected output. Use the checked-in bytecode headers so the first sample can run without host mrbc."
+          "content": "Use the sample files and README for build commands, configuration, and output. Show the standalone quick start and the NCS SDK Manager command for a single-image DK build. Checked-in bytecode lets both examples build without host mrbc."
         },
         {
           "content": "Describe Hello's aligned 16 KiB application pool and the two-task sample's aligned 24 KiB pool. Point out the task-creation result check before running the scheduler."
@@ -102,7 +102,7 @@
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Show where to place the manifest project, what west update retrieves, and how to use EXTRA_ZEPHYR_MODULES for a local checkout. Explain where a checked-out module and Zephyr will be found."
+          "content": "Show the west manifest entry and EXTRA_ZEPHYR_MODULES for a local checkout. In an NCS workspace use the Nordic manifest; do not import this module's standalone west.yml."
         },
         {
           "content": "Show CONFIG_MRUBYC=y, CONFIG_PRINTK=y, and a compatible Zephyr clock using the Hello prj.conf. Link to the Kconfig reference for available options and to the embedding page for generating the app's bytecode."
@@ -169,7 +169,7 @@
           "content": "Show the guide's select and each example and expected 640 and 910 outputs. Explain map versus select versus each and bound the inputs when building result arrays."
         },
         {
-          "content": "Use the guide's porting table for explicit block alternatives to Symbol-to-Proc and chained enumerators. Verify methods in the generated class tables and the embedded Ruby library. Explain how to check for missing Hash keys and how to preserve false in default values."
+          "content": "Show ordinary Array Range slices, Hash patterns, and Hash#fetch for a present key or explicit default. A missing key without a default raises RuntimeError, and an Array pattern on nil can raise NoMethodError. Check optional inputs and do not assume CRuby parity."
         },
         {
           "content": "Use a bounded set of symbol names instead of interning arbitrary strings. Explain why dynamic symbols consume capacity and how this relates to the sizing and profiling pages."
@@ -185,7 +185,7 @@
           "content": "Use the interval_ms recipe for input types, bounds, and a specific rescue. Describe how to distinguish nil, false, zero and empty strings when they have different meanings."
         },
         {
-          "content": "Use the guide's Ruby fake transfer for bounded polling and cleanup on completion and timeout. Link to the documented return-through-ensure limitation and distinguish the fake from any physical driver tests."
+          "content": "Use README.md#known-limitations for release4.0.0: preserve the first argument in a separate local before returning through ensure; use a variable operand with explicit assignment for custom operators; compute -2147483648 from a variable or use 64-bit integers. Keep the guide's fake I/O distinct from hardware tests."
         },
         {
           "content": "Explain that handled exceptions do not invoke the shutdown hook. A VM ending with an unhandled exception has a separate configurable policy. Link to Diagnostics, Fatal Hooks, and C API for Task.create behavior."
@@ -310,10 +310,10 @@
       "parent": "Runtime and Memory Measurement",
       "page_notes": [
         {
-          "content": "Report the README.md table in bytes. C Hello with CONFIG_MRUBYC=n is 7,850 FLASH and 7,168 static RAM. mruby/c Hello is 72,724 FLASH and 26,368 static RAM. The increases are 64,874 and 19,200, of which 16,384 RAM bytes are the reserved pool and 2,816 bytes are the rest of the static RAM difference."
+          "content": "Report README FLASH/static RAM pairs in bytes. Standalone Zephyr 3.7.2: C 7,850/7,168, Ruby 72,724/26,368, delta 64,874/19,200. NCS v3.4.3: C 9,560/7,176, Ruby 74,196/26,368, delta 64,636/19,192. The pool accounts for 16,384 RAM bytes in both; non-pool increases are 2,816 and 2,808 bytes."
         },
         {
-          "content": "Use qemu_cortex_m3, Zephyr 3.7.2, SDK 0.16.9 with Arm GCC 12.2.0, Picolibc, size optimization, printk, 1 kHz system clock, 4 KiB main stack, default mruby/c settings, and BUILD_VERSION=v3.7.2. Both builds printed the same two messages. Link to the exact C baseline source and build commands in the README."
+          "content": "Use qemu_cortex_m3, Picolibc, size optimization, printk, a 1 kHz clock, a 4 KiB main stack and default Ruby settings. Distinguish standalone SDK 0.16.9 (Arm GCC 12.2.0, BUILD_VERSION=v3.7.2) from NCS SDK 1.0.1 (Arm GCC 14.3.0, BUILD_VERSION=ncs-v3.4.3). All four images printed the same two application lines in QEMU. Link to the README reproduction."
         },
         {
           "content": "Explain FLASH and RAM linker totals, the pool in .bss and included stack reservations, and how to attribute symbols with rom_report and ram_report. Link to the README's upstream under-40-KB comparison and distinguish reserved RAM from measured workload occupancy."
@@ -402,7 +402,7 @@
     },
     {
       "title": "Fixed and Unavailable Upstream Modes",
-      "purpose": "Explain all 11 read-only entries and other derived upstream settings from zephyr/Kconfig and README.md#upstream-options-with-fixed-or-derived-values.",
+      "purpose": "Explain the read-only Kconfig menu and derived upstream settings using zephyr/Kconfig and README.md#upstream-options-with-fixed-or-derived-values.",
       "parent": "Kconfig Reference",
       "page_notes": [
         {
@@ -412,7 +412,7 @@
           "content": "Cover the fixed MRBC_ALLOC_24BIT mode, unavailable MRBC_ALLOC_16BIT, MRBC_ALLOC_LIBC and MRBC_ALLOC_VMID, and unavailable MRBC_NO_TIMER. Cite the README for alignment, allocation behavior, build failures, and software tick limitations."
         },
         {
-          "content": "Cover the fixed MRBC_LITTLE_ENDIAN and unavailable MRBC_BIG_ENDIAN in the shared byte order comment. Also distinguish auto-derived read alignment and NDEBUG/MRBC_DEBUG, generated symbol and class table settings, internal allocator constants, and ways to select a timer period or symbol search without copying upstream preset macros."
+          "content": "Cover little endian, fixed pool geometry, derived 32-bit and fixed 64-bit alignment, NDEBUG-controlled debug layout, the binary-tree fallback, and the generated symbol limit. Distinguish these entries from the user-selectable numeric tick period."
         }
       ]
     },
@@ -444,7 +444,7 @@
           "content": "Show v3.4.1 with mrbc 3.4.0 and RITE0300 versus v4.0.0 with mrbc 4.0.0 and RITE0400. Repin west, regenerate all headers from source and clean-build. Describe rollback with the matching compiler."
         },
         {
-          "content": "Call out the mrbc_find_method() return type change in vendor/mrubyc/src/class.h and the README's known language limitations. Link to the C binding guide and the trusted-input rule in SECURITY.md."
+          "content": "Describe mrbc_find_method() returning the owning class pointer or NULL, the mrbc_hal_* names and legacy call aliases, and rebuilding all native consumers together after changing the destructor setting. Link to the README's security and known limitations."
         }
       ]
     },
@@ -460,7 +460,7 @@
           "content": "Show the 32-bit POSIX smoke test with the official POSIX HAL and explain what the two-task output order verifies. Keep that scope separate from the Zephyr-only test assertions."
         },
         {
-          "content": "Point to tests/mrubyc/main.c for C and VM assertions and the compiler-generated Ruby fixtures. Distinguish these tests from the upstream Ruby suite and physical-board validation."
+          "content": "Use Python 3.13 for standalone Zephyr, the SDK Manager Python for NCS, and the pinned mrbc for both. Cite tests/mrubyc/main.c for RITE0300 rejection, configuration and destructors, and timer test.rb for collection features. Explain scripts/verify-ncs.sh and distinguish simulator runs from DK build-only checks."
         }
       ]
     },
@@ -486,13 +486,13 @@
       "parent": "Maintain, Test, and Release",
       "page_notes": [
         {
-          "content": "Map parallel simulator and QEMU jobs, archive/toolchain/compiler caches, Twister artifacts, and provenance checks. Use .github/dependabot.yml, .github/workflows/security.yml, and .github/workflows/scorecard.yml for dependency and policy automation."
+          "content": "Map the standalone simulator jobs and the additional NCS simulator and DK build lane. Describe compiler caches, Twister artifacts and pinned toolchains. Use the dependency and security workflows for policy automation."
         },
         {
           "content": "Explain how the tag is matched to MRUBYC_VERSION, how the commit's presence on main is verified, and how reusable CI is run against the tagged source before the production-gated publish job."
         },
         {
-          "content": "Describe the required production reviewer and v* deployment tag policy, and how to validate a released tag and run a clean sample build from it. Verify the tag in GitHub before calling it published."
+          "content": "Describe required reviewers, no admin bypass, the v* deployment policy, and refusal to replace an existing Release. Cite .github/release-notes, .github/release.yml and render_release_notes.sh for reviewed notes and the generated changelog. Keep source checksums distinct from release artifacts."
         }
       ]
     },

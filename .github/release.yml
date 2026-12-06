@@ -1,0 +1,16 @@
+changelog:
+  categories:
+    - title: Runtime and integration
+      labels:
+        - bug
+        - enhancement
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Build and maintenance
+      labels:
+        - dependencies
+        - github_actions
+    - title: Other changes
+      labels:
+        - "*"

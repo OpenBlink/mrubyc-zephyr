@@ -131,6 +131,52 @@ jobs:
             workspace/twister-out/**/*.log
           retention-days: 14
 
+  ncs:
+    name: nRF Connect SDK v3.4.3 LTS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bison device-tree-compiler gcc-multilib g++-multilib gperf ninja-build qemu-system-arm rake
+      - uses: ./.github/actions/setup-mrbc # zizmor: ignore[self-repository] actionlint 1.7.12 supports relative action paths
+        id: mrbc
+      - name: Install Nordic SDK and toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/nrf-bin"
+          cli="$RUNNER_TEMP/nrf-bin/nrfutil"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://files.nordicsemi.com/artifactory/swtools/external/nrfutil/executables/x86_64-unknown-linux-gnu/nrfutil \
+            -o "$cli"
+          printf '%s  %s\n' a14996288928a92081cadeefd2dd37fcb54ee99a568fd4eaa6fb9586a51fba57 "$cli" \
+            | sha256sum --check
+          chmod +x "$cli"
+          "$cli" install sdk-manager=1.17.0
+          "$cli" sdk-manager install v3.4.3 --install-dir "$RUNNER_TEMP/ncs"
+          echo "$RUNNER_TEMP/nrf-bin" >> "$GITHUB_PATH"
+      - name: Run simulator tests and build both Nordic boards
+        env:
+          MRBC: ${{ steps.mrbc.outputs.path }}
+        run: |
+          bash scripts/verify-ncs.sh "$RUNNER_TEMP/ncs/v3.4.3" "$MRBC" "$RUNNER_TEMP/ncs-out"
+      - name: Upload Nordic verification results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ncs-v3.4.3
+          path: |
+            ${{ runner.temp }}/ncs-out/twister-*/*.json
+            ${{ runner.temp }}/ncs-out/twister-*/*.xml
+            ${{ runner.temp }}/ncs-out/twister-*/**/*.log
+            ${{ runner.temp }}/ncs-out/build-*/zephyr/.config
+          include-hidden-files: true
+          retention-days: 14
+
   bytecode:
     name: Bundled source and bytecode
     runs-on: ubuntu-26.04
@@ -182,6 +228,8 @@ jobs:
           shellcheck scripts/*.sh .github/scripts/*release*.sh
       - name: Test release policy
         run: bash .github/scripts/test_release_policy.sh
+      - name: Test release notes
+        run: bash .github/scripts/test_render_release_notes.sh
       - uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
         with:
           advanced-security: false

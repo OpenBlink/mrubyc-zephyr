@@ -191,6 +191,12 @@ comment "libc allocator (MRBC_ALLOC_LIBC)"
 comment "Allocator VM ID tracking (MRBC_ALLOC_VMID)"
 comment "Software ticks (MRBC_NO_TIMER)"
 comment "Byte order (MRBC_LITTLE_ENDIAN): fixed, MRBC_BIG_ENDIAN unavailable"
+comment "Pool geometry: upstream FLI 9, SLI 3, ignore 4 low bits, minimum free block size"
+comment "Debug layout (MRBC_DEBUG): follows the C compiler's NDEBUG"
+comment "32-bit alignment: derived from the target and unaligned-access trap setting"
+comment "64-bit alignment (MRBC_REQUIRE_64BIT_ALIGNMENT): enabled"
+comment "Binary tree symbol search: used unless linear search is enabled"
+comment "Built-in symbol limit: determined by the generated symbol table"
 
 endmenu
 
