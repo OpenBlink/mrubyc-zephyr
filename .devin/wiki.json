@@ -73,10 +73,10 @@
           "content": "State the 32-bit little-endian, non-SMP, multithreading and system clock requirements. Ruby's optional 64-bit Integer does not change the target CPU requirements."
         },
         {
-          "content": "Document Zephyr 3.7.2 LTS, native_sim/native with the host toolchain and 32-bit compiler support, and qemu_cortex_m3 with Zephyr SDK 0.16.9 and QEMU."
+          "content": "Distinguish standalone Zephyr 3.7.2 LTS (SDK 0.16.9, Python 3.13) from nRF Connect SDK v3.4.3 LTS (Nordic Zephyr 4.4.2 fork, bundle 197d1ad490, SDK 1.0.1, Python 3.12.4). Both test 32-bit native_sim with host multilib and qemu_cortex_m3 with Arm tools and QEMU."
         },
         {
-          "content": "Explain the difference between the native_sim/native build qualifier and the Twister native_sim platform name. Link to the test scenarios for what each platform actually exercises."
+          "content": "Distinguish the native_sim/native build qualifier from the Twister native_sim platform name. On NCS, nrf52840dk/nrf52840 and nrf54l15dk/nrf54l15/cpuapp are build-only checks, not physical hardware tests."
         }
       ]
     },
@@ -86,7 +86,7 @@
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Use the samples' CMakeLists.txt, prj.conf, and sample.yaml files to show board commands, required configuration, and expected output. Use the checked-in bytecode headers so the first sample can run without host mrbc."
+          "content": "Use the sample files and README for build commands, configuration, and output. Show the standalone quick start and the NCS SDK Manager command for a single-image DK build. Checked-in bytecode lets both examples build without host mrbc."
         },
         {
           "content": "Describe Hello's aligned 16 KiB application pool and the two-task sample's aligned 24 KiB pool. Point out the task-creation result check before running the scheduler."
@@ -102,7 +102,7 @@
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Show where to place the manifest project, what west update retrieves, and how to use EXTRA_ZEPHYR_MODULES for a local checkout. Explain where a checked-out module and Zephyr will be found."
+          "content": "Show the west manifest entry and EXTRA_ZEPHYR_MODULES for a local checkout. In an NCS workspace use the Nordic manifest; do not import this module's standalone west.yml."
         },
         {
           "content": "Show CONFIG_MRUBYC=y, CONFIG_PRINTK=y, and a compatible Zephyr clock using the Hello prj.conf. Link to the Kconfig reference for available options and to the embedding page for generating the app's bytecode."
@@ -310,10 +310,10 @@
       "parent": "Runtime and Memory Measurement",
       "page_notes": [
         {
-          "content": "Report the README.md table in bytes. C Hello with CONFIG_MRUBYC=n is 7,850 FLASH and 7,168 static RAM. mruby/c Hello is 72,724 FLASH and 26,368 static RAM. The increases are 64,874 and 19,200, of which 16,384 RAM bytes are the reserved pool and 2,816 bytes are the rest of the static RAM difference."
+          "content": "Report README FLASH/static RAM pairs in bytes. Standalone Zephyr 3.7.2: C 7,850/7,168, Ruby 72,724/26,368, delta 64,874/19,200. NCS v3.4.3: C 9,560/7,176, Ruby 74,196/26,368, delta 64,636/19,192. The pool accounts for 16,384 RAM bytes in both; non-pool increases are 2,816 and 2,808 bytes."
         },
         {
-          "content": "Use qemu_cortex_m3, Zephyr 3.7.2, SDK 0.16.9 with Arm GCC 12.2.0, Picolibc, size optimization, printk, 1 kHz system clock, 4 KiB main stack, default mruby/c settings, and BUILD_VERSION=v3.7.2. Both builds printed the same two messages. Link to the exact C baseline source and build commands in the README."
+          "content": "Use qemu_cortex_m3, Picolibc, size optimization, printk, a 1 kHz clock, a 4 KiB main stack and default Ruby settings. Distinguish standalone SDK 0.16.9 (Arm GCC 12.2.0, BUILD_VERSION=v3.7.2) from NCS SDK 1.0.1 (Arm GCC 14.3.0, BUILD_VERSION=ncs-v3.4.3). All four images printed the same two application lines in QEMU. Link to the README reproduction."
         },
         {
           "content": "Explain FLASH and RAM linker totals, the pool in .bss and included stack reservations, and how to attribute symbols with rom_report and ram_report. Link to the README's upstream under-40-KB comparison and distinguish reserved RAM from measured workload occupancy."
@@ -460,7 +460,7 @@
           "content": "Show the 32-bit POSIX smoke test with the official POSIX HAL and explain what the two-task output order verifies. Keep that scope separate from the Zephyr-only test assertions."
         },
         {
-          "content": "Use Python 3.13 and the pinned mrbc. Cite tests/mrubyc/main.c for RITE0300 rejection, C configuration and destructor checks, and timer test.rb for Array/Hash patterns, Range slices and Hash#fetch. Distinguish simulation from the upstream Ruby suite and physical-board validation."
+          "content": "Use Python 3.13 for standalone Zephyr, the SDK Manager Python for NCS, and the pinned mrbc for both. Cite tests/mrubyc/main.c for RITE0300 rejection, configuration and destructors, and timer test.rb for collection features. Explain scripts/verify-ncs.sh and distinguish simulator runs from DK build-only checks."
         }
       ]
     },
@@ -486,7 +486,7 @@
       "parent": "Maintain, Test, and Release",
       "page_notes": [
         {
-          "content": "Map parallel simulator and QEMU jobs, archive/toolchain/compiler caches, Twister artifacts, and provenance checks. Use .github/dependabot.yml, .github/workflows/security.yml, and .github/workflows/scorecard.yml for dependency and policy automation."
+          "content": "Map the standalone simulator jobs and the additional NCS simulator and DK build lane. Describe compiler caches, Twister artifacts and pinned toolchains. Use the dependency and security workflows for policy automation."
         },
         {
           "content": "Explain how the tag is matched to MRUBYC_VERSION, how the commit's presence on main is verified, and how reusable CI is run against the tagged source before the production-gated publish job."

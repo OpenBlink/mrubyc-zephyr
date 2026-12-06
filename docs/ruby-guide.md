@@ -34,6 +34,12 @@ build/ruby-recipe/zephyr/zephyr.exe -stop_at=1
 Regenerate the header after changing the script. For applications with
 multiple scripts, use a distinct C symbol for each bytecode array and see
 the [CMake embedding instructions](../README.md#run-your-own-ruby-code).
+For nRF Connect SDK, use the [NCS workspace and toolchain](../README.md#build-hello-with-nrf-connect-sdk)
+instead of the standalone workspace. Pass your recipe directory as the app
+path to `west build` and the module checkout via `EXTRA_ZEPHYR_MODULES`.
+Use `native_sim/native` with the host toolchain for local execution, or
+select the qualified Nordic DK board for a build. The host `mrbc` and
+RITE0400 requirements do not change.
 The firmware expects RITE0400 bytecode. Check the console output and the
 final `mruby/c finished` line. Compilation alone leaves runtime method
 availability and error paths untested. Build and embed scripts from
@@ -585,8 +591,10 @@ end
 
 Check the firmware's Flash and static RAM at link time. Measure memory
 pool use during a representative workload and inspect the Zephyr thread
-stack separately. Start with the [footprint comparison and reproduction
-steps](../README.md#memory-footprint-rom-and-ram). If you change a
+stack separately. The [C and Ruby Hello measurements](../README.md#memory-footprint-rom-and-ram)
+compare standalone Zephyr and NCS on the same Cortex-M3 QEMU target. Use
+them as separate linker baselines, not as RAM usage estimates for a Ruby
+recipe or a Nordic board. If you change a
 [Kconfig setting](../README.md#configuration), check the resolved
 `.config`, rebuild, and rerun the script with the same board and compiler.
 
