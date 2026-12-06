@@ -168,7 +168,8 @@ cover different parts of the API.
 | --- | --- |
 | `map(&:name)` or chained enumerators | Pass an explicit block to `map` or `each_with_index`. |
 | `Array#sum`, `reduce`, or conditional `count` | Accumulate from an explicit initial value inside `each`. Use a separate counter for matches. |
-| General `case/in` matching | Use `case/when` for simple alternatives. Check type, shape, and keys explicitly before destructuring optional input. Exercise the non-match path. |
+| General `case/in` matching | Use `case/when` for simple alternatives. Check type, shape, and keys before destructuring optional input. An Array pattern on `nil` can raise `NoMethodError` instead of taking `else`. |
+| `Hash#fetch` with an absent key | Pass an explicit default or use `has_key?` before lookup. With neither a key nor a default, `fetch` raises `RuntimeError`, not CRuby's `KeyError`. |
 | Arrow lambdas and `lambda` | Use a direct block or `Proc.new` where Proc call semantics fit. Recheck arity and nonlocal control flow. |
 | `Struct`, open classes, and metaprogramming | Prefer small classes with explicit methods and accessors. Verify the entry points the application calls. |
 | `private` or `protected` as an access boundary | Enforce privileged operations in the native API. The fixed runtime can accept external calls to methods marked private or protected. |

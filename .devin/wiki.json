@@ -22,7 +22,7 @@
       "content": "Write Kconfig names with CONFIG_ in prj.conf examples. Distinguish configurable defaults from resolved values, choice members, hidden symbols, upstream defines, and read-only menu comments. All runtime options are under CONFIG_MRUBYC."
     },
     {
-      "content": "When discussing runtime compatibility or security, link README.md and SECURITY.md. Explain the trusted-bytecode boundary, application impact, and private reporting path at the advisory level."
+      "content": "Follow the README order for requirements, samples, embedding, upgrades, security, limits, configuration, measurement and maintenance. Separate tagged release facts from main; use v4.0.0-tagged links whenever you describe the published version."
     },
     {
       "content": "Distinguish supported configurations, CI coverage on native_sim and qemu_cortex_m3, and physical-board validation. Use the actual test scenarios for claims about observed behavior."
@@ -44,23 +44,23 @@
           "content": "Give two entry points, running the checked-in sample or adding the module to an existing application. Link to the application workflow and to Writing Ruby for Firmware for supported scripting patterns."
         },
         {
-          "content": "Use west.yml, zephyr/module.yml, and the source tree to identify the workspace, sample apps, module (CMake and Kconfig), and vendor runtime. Keep setup steps on the child pages."
+          "content": "Use west.yml and zephyr/module.yml for the workspace and module wiring. Distinguish the firmware VM, built-in classes, Ruby library, allocator and scheduler from the host compiler. Link to Runtime and Memory Measurement for how they work."
         }
       ]
     },
     {
-      "title": "What Is mruby/c?",
-      "purpose": "Explain what mruby/c contributes to small embedded applications and how it relates to Ruby, mruby, and mrbc. Use README.md and the official mruby/c release4.0.0 README.",
+      "title": "Bytecode Trust and Security",
+      "purpose": "Explain the trusted build-time bytecode boundary and private disclosure path using README.md and SECURITY.md.",
       "parent": "Getting Started with mruby/c on Zephyr",
       "page_notes": [
         {
-          "content": "Explain what the VM, built-in classes, embedded Ruby library, allocator, and scheduler each do. Cite vendor/mrubyc/src/mrubyc.h and link to Runtime and Memory Measurement for internals."
+          "content": "Compile trusted Ruby at build time and embed the result in firmware. Do not accept externally supplied bytecode; the RITE0400 header check establishes format compatibility, not safety."
         },
         {
-          "content": "In this revision the runtime is mruby/c 4.0.0, the host compiler is mrbc 4.0.0 from mruby, and the bytecode format is RITE0400. Do not imply general Ruby or mruby library compatibility."
+          "content": "CVE-2026-86547 was fixed upstream after release4.0.0. The unmodified bundled release is not patched. Keep discussion at the advisory level, and use the private GitHub disclosure link in SECURITY.md."
         },
         {
-          "content": "The official mruby/c 4.0.0 README lists RAM usage under 40 KB in its mruby comparison. Its sample_c/sample_include.c reserves a 40 KiB pool. Applications choose their own pool size. Link README.md#memory-footprint-rom-and-ram and Measure ROM and RAM for the Zephyr numbers."
+          "content": "Distinguish trust guidance from accidental compatibility failures, such as RITE0300 rejection. For supported Ruby behavior, link to Writing Ruby for Firmware and README.md#known-limitations."
         }
       ]
     },
@@ -169,7 +169,7 @@
           "content": "Show the guide's select and each example and expected 640 and 910 outputs. Explain map versus select versus each and bound the inputs when building result arrays."
         },
         {
-          "content": "Use the guide's porting table for explicit block alternatives to Symbol-to-Proc and chained enumerators. Verify methods in the generated class tables and the embedded Ruby library. Explain how to check for missing Hash keys and how to preserve false in default values."
+          "content": "Show ordinary Array Range slices, Hash patterns, and Hash#fetch for a present key or explicit default. A missing key without a default raises RuntimeError, and an Array pattern on nil can raise NoMethodError. Check optional inputs and do not assume CRuby parity."
         },
         {
           "content": "Use a bounded set of symbol names instead of interning arbitrary strings. Explain why dynamic symbols consume capacity and how this relates to the sizing and profiling pages."
@@ -185,7 +185,7 @@
           "content": "Use the interval_ms recipe for input types, bounds, and a specific rescue. Describe how to distinguish nil, false, zero and empty strings when they have different meanings."
         },
         {
-          "content": "Use the guide's Ruby fake transfer for bounded polling and cleanup on completion and timeout. Link to the documented return-through-ensure limitation and distinguish the fake from any physical driver tests."
+          "content": "Use README.md#known-limitations for release4.0.0: preserve the first argument in a separate local before returning through ensure; use a variable operand with explicit assignment for custom operators; compute -2147483648 from a variable or use 64-bit integers. Keep the guide's fake I/O distinct from hardware tests."
         },
         {
           "content": "Explain that handled exceptions do not invoke the shutdown hook. A VM ending with an unhandled exception has a separate configurable policy. Link to Diagnostics, Fatal Hooks, and C API for Task.create behavior."
@@ -402,7 +402,7 @@
     },
     {
       "title": "Fixed and Unavailable Upstream Modes",
-      "purpose": "Explain all 11 read-only entries and other derived upstream settings from zephyr/Kconfig and README.md#upstream-options-with-fixed-or-derived-values.",
+      "purpose": "Explain the read-only Kconfig menu and derived upstream settings using zephyr/Kconfig and README.md#upstream-options-with-fixed-or-derived-values.",
       "parent": "Kconfig Reference",
       "page_notes": [
         {
@@ -412,7 +412,7 @@
           "content": "Cover the fixed MRBC_ALLOC_24BIT mode, unavailable MRBC_ALLOC_16BIT, MRBC_ALLOC_LIBC and MRBC_ALLOC_VMID, and unavailable MRBC_NO_TIMER. Cite the README for alignment, allocation behavior, build failures, and software tick limitations."
         },
         {
-          "content": "Cover the fixed MRBC_LITTLE_ENDIAN and unavailable MRBC_BIG_ENDIAN in the shared byte order comment. Also distinguish auto-derived read alignment and NDEBUG/MRBC_DEBUG, generated symbol and class table settings, internal allocator constants, and ways to select a timer period or symbol search without copying upstream preset macros."
+          "content": "Cover little endian, fixed pool geometry, derived 32-bit and fixed 64-bit alignment, NDEBUG-controlled debug layout, the binary-tree fallback, and the generated symbol limit. Distinguish these entries from the user-selectable numeric tick period."
         }
       ]
     },
@@ -444,7 +444,7 @@
           "content": "Show v3.4.1 with mrbc 3.4.0 and RITE0300 versus v4.0.0 with mrbc 4.0.0 and RITE0400. Repin west, regenerate all headers from source and clean-build. Describe rollback with the matching compiler."
         },
         {
-          "content": "Call out the mrbc_find_method() return type change in vendor/mrubyc/src/class.h and the README's known language limitations. Link to the C binding guide and the trusted-input rule in SECURITY.md."
+          "content": "Describe mrbc_find_method() returning the owning class pointer or NULL, the mrbc_hal_* names and legacy call aliases, and rebuilding all native consumers together after changing the destructor setting. Link to the README's security and known limitations."
         }
       ]
     },
@@ -460,7 +460,7 @@
           "content": "Show the 32-bit POSIX smoke test with the official POSIX HAL and explain what the two-task output order verifies. Keep that scope separate from the Zephyr-only test assertions."
         },
         {
-          "content": "Point to tests/mrubyc/main.c for C and VM assertions and the compiler-generated Ruby fixtures. Distinguish these tests from the upstream Ruby suite and physical-board validation."
+          "content": "Use Python 3.13 and the pinned mrbc. Cite tests/mrubyc/main.c for RITE0300 rejection, C configuration and destructor checks, and timer test.rb for Array/Hash patterns, Range slices and Hash#fetch. Distinguish simulation from the upstream Ruby suite and physical-board validation."
         }
       ]
     },
@@ -492,7 +492,7 @@
           "content": "Explain how the tag is matched to MRUBYC_VERSION, how the commit's presence on main is verified, and how reusable CI is run against the tagged source before the production-gated publish job."
         },
         {
-          "content": "Describe the required production reviewer and v* deployment tag policy, and how to validate a released tag and run a clean sample build from it. Verify the tag in GitHub before calling it published."
+          "content": "Describe required reviewers, no admin bypass, the v* deployment policy, and refusal to replace an existing Release. Cite .github/release-notes, .github/release.yml and render_release_notes.sh for reviewed notes and the generated changelog. Keep source checksums distinct from release artifacts."
         }
       ]
     },
