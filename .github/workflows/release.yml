@@ -34,14 +34,8 @@ jobs:
         run: bash .github/scripts/validate_release.sh
       - name: Test release policy
         run: bash .github/scripts/test_release_policy.sh
-      - name: Verify the tag matches the runtime
-        run: |
-          tag="$GITHUB_REF_NAME"
-          version=$(sed -nE 's/^MRUBYC_VERSION[[:blank:]]*=[[:blank:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' vendor/mrubyc/src/VERSION)
-          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || "$tag" != "v$version" ]]; then
-            echo "::error::The release tag must match the bundled MRUBYC_VERSION (v$version)"
-            exit 1
-          fi
+      - name: Verify the tag and release notes match the runtime
+        run: bash .github/scripts/render_release_notes.sh "$GITHUB_REF_NAME" --check
 
   test:
     needs: validate
@@ -66,4 +60,8 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+        run: |
+          notes=$(mktemp)
+          trap 'rm -f "$notes"' EXIT
+          GH_REPO="$GITHUB_REPOSITORY" bash .github/scripts/render_release_notes.sh "$GITHUB_REF_NAME" > "$notes"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file "$notes"

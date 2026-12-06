@@ -182,6 +182,8 @@ jobs:
           shellcheck scripts/*.sh .github/scripts/*release*.sh
       - name: Test release policy
         run: bash .github/scripts/test_release_policy.sh
+      - name: Test release notes
+        run: bash .github/scripts/test_render_release_notes.sh
       - uses: zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3 # v0.9.0
         with:
           advanced-security: false
