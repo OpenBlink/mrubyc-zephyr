@@ -5,10 +5,15 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+import_hal=false
+if [[ ${1:-} == --import-hal ]]; then
+  import_hal=true
+  shift
+fi
 archive=${1:-"$work/mrubyc.tar.gz"}
 
 bash "$repo/scripts/fetch-mrubyc.sh" "$archive"
-mkdir -p "$work/upstream" "$work/expected/src" "$work/hal"
+mkdir -p "$work/upstream" "$work/expected/src" "$work/port/hal"
 tar -xzf "$archive" -C "$work/upstream" --strip-components=1
 cp "$work"/upstream/LICENSE{,.unicode} "$work/expected/"
 cp "$work"/upstream/src/*.{c,h} "$work/upstream/src/VERSION" "$work/expected/src/"
@@ -43,5 +48,21 @@ if [[ "$upstream_srcs" != "$module_srcs" ]]; then
   exit 1
 fi
 
-cp "$work/upstream/hal/zephyr/"hal.{c,h} "$work/upstream/LICENSE" "$work/hal/"
-diff -r "$work/hal" "$repo/zephyr/hal"
+cp "$work/upstream/hal/zephyr/"hal.{c,h} "$work/upstream/LICENSE" "$work/port/hal/"
+shopt -s nullglob
+patches=("$repo"/patches/*.patch)
+if (( ${#patches[@]} == 0 )); then
+  printf 'error: no Zephyr HAL patches found in patches/\n' >&2
+  exit 1
+fi
+for patch in "${patches[@]}"; do
+  if ! GIT_CEILING_DIRECTORIES="$work" git -C "$work/port" apply --whitespace=nowarn "$patch"; then
+    printf 'error: cannot apply Zephyr HAL patch: %s\n' "$patch" >&2
+    exit 1
+  fi
+done
+if "$import_hal"; then
+  cp "$work/port/hal/"hal.{c,h} "$work/port/hal/LICENSE" "$repo/zephyr/hal/"
+fi
+diff -r "$work/port/hal" "$repo/zephyr/hal"
+printf 'Verified upstream runtime and Zephyr HAL with local patches\n'

@@ -35,6 +35,17 @@
 static unsigned int hal_irq_lock_key;
 static uint32_t hal_irq_lock_count;
 static uint8_t hal_sched_locked;
+static struct k_spinlock sink_lock;
+static mrubyc_console_sink_fn console_sink;
+static void *console_user;
+
+void mrubyc_console_set_sink(mrubyc_console_sink_fn sink, void *user)
+{
+  k_spinlock_key_t key = k_spin_lock(&sink_lock);
+  console_sink = sink;
+  console_user = user;
+  k_spin_unlock(&sink_lock, key);
+}
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -112,17 +123,26 @@ void mrbc_hal_disable_irq(void)
 /*!@brief
   Write
 
-  @param  fd    dummy.
+  @param  fd    file descriptor.
   @param  buf   pointer of buffer.
   @param  nbytes        output byte length.
 */
 int mrbc_hal_write(int fd, const void *buf, int nbytes)
 {
-  (void)fd;
-
   if( nbytes < 0 ) return -1;
   if( nbytes == 0 ) return 0;
   if( buf == NULL ) return -1;
+
+  if( fd == 1 && !k_is_in_isr() ) {
+    k_spinlock_key_t key = k_spin_lock(&sink_lock);
+    mrubyc_console_sink_fn sink = console_sink;
+    void *user = console_user;
+    k_spin_unlock(&sink_lock, key);
+    if( sink != NULL ) {
+      sink(user, fd, buf, (size_t)nbytes);
+      return nbytes;
+    }
+  }
 
   const char *p = (const char *)buf;
   for( int i = 0; i < nbytes; i++ ) {

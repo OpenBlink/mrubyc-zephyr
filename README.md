@@ -164,6 +164,27 @@ See the [mruby/c application guide](docs/ruby-guide.md) for Ruby
 compatibility and recipes, task scheduling and cleanup, C bindings, and
 peripheral I/O design.
 
+### Redirect the mruby/c console
+
+Include `<mrubyc_console.h>` and call
+`mrubyc_console_set_sink(sink, user)` to replace mruby/c HAL stdout output.
+The sink receives `(user, fd, bytes, length)` synchronously in the calling
+task, outside the registration lock. The buffer may contain NUL bytes and
+is valid only for the duration of the call. Copy it before returning if
+needed. Keep the callback short and nonblocking, and do not reenter the
+VM or its console from the sink.
+
+Register or clear the sink from task context only.
+`mrubyc_console_set_sink(NULL, NULL)` restores the default. A concurrent
+change does not wait for an in-flight callback; stop VM output before
+releasing the old callback or its context. This API does not make the VM
+thread-safe.
+
+The VM console and direct HAL writes to fd 1 (stdout) use the sink.
+Other descriptors (including stderr), SDK logging and HAL writes from
+ISRs stay on their original paths.
+Ordinary output uses the original Zephyr `printk` HAL when no sink is set.
+
 ## Upgrade from v3.4.1
 
 1. Change the module's west manifest revision to `v4.0.0` and run
@@ -447,6 +468,16 @@ For a bug report, include the Zephyr revision, board, module tag, and
 configuration. For NCS, include the SDK version and whether the failure
 occurred during a build, simulation, or on hardware. Include the
 `mrbc --version` output when reporting a bytecode issue.
+
+### HAL maintenance
+
+The vendored runtime under `vendor/mrubyc/src` is unmodified. Zephyr HAL
+changes are tracked as Git patches in [`patches/`](patches), relative to
+`zephyr/`. `bash scripts/check-vendor.sh` applies them to a fresh copy of
+the pinned release HAL and checks for drift. After updating the vendor
+pin and runtime, run `bash scripts/check-vendor.sh --import-hal` to
+regenerate the HAL. If a patch fails to apply, rebase it explicitly
+before importing.
 
 ### Release maintenance
 

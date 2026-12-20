@@ -3,8 +3,17 @@
 #include <stdint.h>
 #include <string.h>
 #include <mrubyc.h>
+#include <mrubyc_console.h>
 #include <zephyr/kernel.h>
+#if __has_include(<zephyr/sys/printk-hooks.h>)
+#include <zephyr/sys/printk-hooks.h>
+#endif
 #include <zephyr/ztest.h>
+
+#if !__has_include(<zephyr/sys/printk-hooks.h>)
+void __printk_hook_install(int (*hook)(int));
+void *__printk_get_hook(void);
+#endif
 
 #include "extended_mrb.h"
 #include "rite0300_mrb.h"
@@ -268,5 +277,62 @@ ZTEST(mrubyc, test_scheduler_stays_idle_after_task_finishes)
 	check_timer_result();
 }
 #endif
+
+struct console_sample {
+	char bytes[4];
+	size_t length;
+	int fd;
+};
+
+static struct console_sample default_output;
+
+static int capture_printk(int ch)
+{
+	if (default_output.length < sizeof(default_output.bytes)) {
+		default_output.bytes[default_output.length++] = ch;
+	}
+	return ch;
+}
+
+static void capture_console(void *user, int fd, const void *bytes, size_t length)
+{
+	struct console_sample *output = user;
+
+	output->fd = fd;
+	output->length = length;
+	if (length <= sizeof(output->bytes)) {
+		memcpy(output->bytes, bytes, length);
+	}
+}
+
+ZTEST(mrubyc, test_console_sink_and_default)
+{
+	static const char bytes[] = {'A', '\0', 'B'};
+	static const char diagnostic[] = {'E', 'R', 'R'};
+	struct console_sample output = {0};
+	int (*previous)(int) = __printk_get_hook();
+
+	default_output.length = 0;
+	__printk_hook_install(capture_printk);
+	mrubyc_console_set_sink(capture_console, &output);
+	mrbc_nprint(bytes, sizeof(bytes));
+	size_t leaked = default_output.length;
+	int stderr_written = mrbc_hal_write(2, diagnostic, sizeof(diagnostic));
+	struct console_sample stderr_output = default_output;
+	default_output.length = 0;
+	mrubyc_console_set_sink(NULL, NULL);
+	mrbc_nprint(bytes, sizeof(bytes));
+	__printk_hook_install(previous);
+
+	zassert_equal(leaked, 0);
+	zassert_equal(stderr_written, sizeof(diagnostic));
+	zassert_equal(stderr_output.length, sizeof(diagnostic));
+	zassert_mem_equal(stderr_output.bytes, diagnostic, sizeof(diagnostic));
+	zassert_equal(output.fd, 1);
+	zassert_equal(output.length, sizeof(bytes));
+	zassert_mem_equal(output.bytes, bytes, sizeof(bytes));
+	zassert_equal(default_output.length, sizeof(bytes));
+	zassert_mem_equal(default_output.bytes, bytes, sizeof(bytes));
+}
 
 ZTEST_SUITE(mrubyc, NULL, NULL, NULL, NULL, NULL);
