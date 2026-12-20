@@ -8,8 +8,12 @@ Your application provides the memory pool and starts the Ruby tasks.
 
 | Module release | mruby/c release | Host compiler | Bytecode |
 | --- | --- | --- | --- |
-| `v4.0.0` | `release4.0.0` | mruby `4.0.0` (`mrbc`) | `RITE0400` |
+| `v4.0.0` | `release4.0.0` | mruby `4.1.1` (`mrbc`) | `RITE0400` |
 | `v3.4.1` | `release3.4.1` | mruby `3.4.0` (`mrbc`) | `RITE0300` |
+
+The host compiler column is the currently recommended compiler for the
+bytecode format. Tags document the compiler that was current when they were
+released.
 
 ## Requirements
 
@@ -98,10 +102,14 @@ longer.
 
 ## Run your own Ruby code
 
-Build the host compiler with `rake` from the [mruby 4.0.0
-source](https://github.com/mruby/mruby/tree/4.0.0). The resulting executable is
-`bin/mrbc`. Confirm the version with `mrbc --version`, then compile your Ruby
-source to a C header.
+Build the host compiler with `rake` from the [mruby 4.1.1
+release archive](https://github.com/mruby/mruby/releases/tag/4.1.1). Set
+`MRUBY_CONFIG=mrbc` for the compiler-only build. The resulting executable is
+`build/mrbc/bin/mrbc`. Confirm the bytecode format with `mrbc --version`;
+mruby 4.1 reports its Prism compiler and `RITE0400` rather than the mruby
+release number. The CMake helper validates that reported RITE format; use the
+pinned release archive or `scripts/build-mrbc.sh` when the exact mruby patch
+release matters. Then compile your Ruby source to a C header.
 
 ~~~ruby
 puts "Hello from mruby/c on Zephyr!"
@@ -160,9 +168,9 @@ peripheral I/O design.
 
 1. Change the module's west manifest revision to `v4.0.0` and run
    `west update mrubyc-zephyr`.
-2. Select mrbc 4.0.0 and regenerate all embedded bytecode from Ruby source,
-   including headers checked into your application. mruby/c 4.0.0 rejects
-   `RITE0300` bytecode.
+2. Select a `RITE0400` mrbc, preferably the compiler from mruby 4.1.1, and
+   regenerate all embedded bytecode from Ruby source, including headers
+   checked into your application. mruby/c 4.0.0 rejects `RITE0300` bytecode.
 3. Rebuild the firmware from a clean build directory. If your C code calls
    `mrbc_find_method()`, update it for the new return type: a pointer to the
    owning class, or `NULL` on a miss. The function writes method details to
@@ -191,9 +199,10 @@ the fix. See the [security policy](SECURITY.md) for reporting vulnerabilities.
 - Returning `nil`, `true`, `false`, or `self` can overwrite the first method
   argument before `ensure` runs. Copy that argument to another local if
   cleanup needs it.
-- With the default 32-bit integers, mrbc 4.0.0 encodes `-2147483648` as BIGINT,
-  which the runtime rejects when loading bytecode. Subtract 1 from a variable
-  holding `-2147483647`, or enable `CONFIG_MRUBYC_INT64` if appropriate.
+- With the default 32-bit integers, integer literals outside the 32-bit range
+  are rejected when loading bytecode. Enable `CONFIG_MRUBYC_INT64` if wider
+  literals are appropriate. The recommended mruby 4.1.1 compiler encodes
+  `-2147483648` itself as a supported 32-bit integer; mrbc 4.0.0 did not.
 - `Hash#fetch` returns the stored value or an explicit default. For a missing
   key without a default it raises `RuntimeError`, not CRuby's `KeyError`.
   Matching `nil` against an Array deconstruction pattern can raise
@@ -412,7 +421,8 @@ ship.
 
 ## Tests and contributions
 
-For standalone Zephyr, use Python 3.13 and put mrbc 4.0.0 on your `PATH`.
+For standalone Zephyr, use Python 3.13 and put the mruby 4.1.1 `mrbc` on your
+`PATH`.
 Run Twister from the module's west workspace.
 For Cortex-M3, install
 [Zephyr SDK 0.16.9](https://github.com/zephyrproject-rtos/sdk-ng/releases/tag/v0.16.9)
@@ -426,7 +436,7 @@ ZEPHYR_TOOLCHAIN_VARIANT=zephyr west twister -p qemu_cortex_m3 \
 ~~~
 
 For NCS, run the same checks as the Nordic CI job using the installed v3.4.3
-workspace, a verified mrbc 4.0.0 executable, and an output directory:
+workspace, a verified mruby 4.1.1 `mrbc` executable, and an output directory:
 
 ~~~sh
 bash scripts/verify-ncs.sh "$HOME/ncs/v3.4.3" "$(command -v mrbc)" "$HOME/ncs-verification"

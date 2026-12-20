@@ -9,14 +9,34 @@ function(mrubyc_check_compiler compiler)
   if(NOT expected)
     message(FATAL_ERROR "mruby/c: MRUBY_VERSION is missing from the bundled runtime")
   endif()
+  file(STRINGS "${runtime_dir}/load.c" rite_line REGEX
+    "RITE_VERSION\\[4\\] = \"[0-9]+\";")
+  string(REGEX MATCH "[0-9][0-9][0-9][0-9]" expected_rite "${rite_line}")
+  if(NOT expected_rite)
+    message(FATAL_ERROR "mruby/c: RITE_VERSION is missing from the bundled loader")
+  endif()
 
   execute_process(COMMAND "${compiler}" --version
     RESULT_VARIABLE status OUTPUT_VARIABLE version ERROR_VARIABLE error
     OUTPUT_STRIP_TRAILING_WHITESPACE)
-  string(REGEX MATCH "^mruby ([0-9]+[.][0-9]+[.][0-9]+)( |$)" match "${version}")
-  if(NOT status STREQUAL "0" OR NOT match OR NOT CMAKE_MATCH_1 STREQUAL expected)
+  if(NOT status STREQUAL "0")
     message(FATAL_ERROR
-      "mruby/c: expected mrbc ${expected} from '${compiler}', got '${version}${error}' (${status})")
+      "mruby/c: could not run mrbc '${compiler}': '${version}${error}' (${status})")
+  endif()
+
+  if(version MATCHES "^mruby ([0-9]+[.][0-9]+[.][0-9]+)( |$)")
+    if(NOT CMAKE_MATCH_1 STREQUAL expected)
+      message(FATAL_ERROR
+        "mruby/c: expected mrbc ${expected} from '${compiler}', got '${version}${error}'")
+    endif()
+  elseif(version MATCHES "^mrbc RITE([0-9][0-9][0-9][0-9])( |$)")
+    if(NOT CMAKE_MATCH_1 STREQUAL expected_rite)
+      message(FATAL_ERROR
+        "mruby/c: expected mrbc for RITE${expected_rite} from '${compiler}', got '${version}${error}'")
+    endif()
+  else()
+    message(FATAL_ERROR
+      "mruby/c: unrecognized mrbc version output from '${compiler}': '${version}${error}'")
   endif()
 endfunction()
 

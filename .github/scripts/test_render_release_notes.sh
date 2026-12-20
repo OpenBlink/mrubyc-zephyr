@@ -5,8 +5,9 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/.github/scripts" "$work/.github/release-notes" "$work/vendor/mrubyc/src"
+mkdir -p "$work/.github/scripts" "$work/.github/release-notes" "$work/scripts" "$work/vendor/mrubyc/src"
 cp "$repo/.github/scripts/render_release_notes.sh" "$work/.github/scripts/"
+cp "$repo/scripts/build-mrbc.sh" "$work/scripts/"
 cp "$repo"/vendor/mrubyc/src/{VERSION,load.c} "$work/vendor/mrubyc/src/"
 tag=$(sed -n 's/^MRUBYC_VERSION = "\(.*\)"/v\1/p' "$work/vendor/mrubyc/src/VERSION")
 body="$work/.github/release-notes/$tag.md"
@@ -39,6 +40,8 @@ expect_failure() {
 CHANGELOG_MODE=failure bash "$render" "$tag" --check
 bash "$render" "$tag" >"$work/output"
 grep -F "mruby/c for Zephyr $tag" "$work/output"
+compiler=$(sed -nE 's/^source_version=([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' "$work/scripts/build-mrbc.sh")
+grep -F "**mrbc $compiler** for **RITE0400** bytecode." "$work/output"
 grep -F "https://github.com/OpenBlink/mrubyc-zephyr/blob/$tag/README.md" "$work/output"
 test "$(grep -Fc '<summary>Full changelog</summary>' "$work/output")" = 1
 grep -Fx "Generated from PRs: \`\$(false)\`" "$work/output"
