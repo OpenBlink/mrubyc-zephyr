@@ -13,12 +13,12 @@ mode=${2:-}
 [[ -z "$mode" || "$mode" == --check ]] || fail "Expected --check or no second argument"
 runtime="$repo/vendor/mrubyc/src"
 version=$(sed -nE 's/^MRUBYC_VERSION[[:blank:]]*=[[:blank:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$runtime/VERSION")
-compiler=$(sed -nE 's/^MRUBY_VERSION[[:blank:]]*=[[:blank:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$runtime/VERSION")
+compiler=$(sed -nE 's/^source_version=([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' "$repo/scripts/build-mrbc.sh")
 rite=$(sed -nE 's/.*RITE_VERSION\[4\] = "([0-9]{4})";.*/\1/p' "$runtime/load.c")
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$tag" == "v$version" ]] ||
   fail "The release tag must match the bundled MRUBYC_VERSION (v$version)"
 [[ "$compiler" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$rite" =~ ^[0-9]{4}$ ]] ||
-  fail "The bundled compiler or RITE version is missing"
+  fail "The host compiler or RITE version is missing"
 
 body="$repo/.github/release-notes/$tag.md"
 [[ -s "$body" ]] || fail "Missing or empty release notes for $tag"

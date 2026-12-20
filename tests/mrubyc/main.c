@@ -208,6 +208,12 @@ ZTEST(mrubyc, test_loader_timer_and_extended_operands)
 	zassert_equal(mrbc_type(*float_result), MRBC_TT_FLOAT);
 	zassert_true(mrbc_float(*float_result) == (mrbc_float_t)3.25);
 
+	const mrbc_value *intmin_result = mrbc_get_global(mrbc_search_symid("$intmin_result"));
+
+	zassert_not_null(intmin_result);
+	zassert_equal(mrbc_type(*intmin_result), MRBC_TT_INTEGER);
+	zassert_equal(mrbc_integer(*intmin_result), (mrbc_int_t)INT32_MIN);
+
 	const mrbc_value *error = mrbc_get_global(mrbc_search_symid("$trace_result"));
 
 	zassert_not_null(error);

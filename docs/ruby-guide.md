@@ -13,10 +13,11 @@ the C calls short so the owning thread can schedule other Ruby tasks.
 
 ## Build and run a recipe
 
-These examples target the bundled mruby/c 4.0.0 runtime. Build mrbc 4.0.0
-using the [host compiler instructions](../README.md#run-your-own-ruby-code),
-add the directory containing `mrbc` to your `PATH`, and confirm the
-version with `mrbc --version`.
+These examples target the bundled mruby/c 4.0.0 runtime. Build the mruby
+4.1.1 compiler using the
+[host compiler instructions](../README.md#run-your-own-ruby-code), add the
+directory containing `mrbc` to your `PATH`, and confirm the bytecode format
+with `mrbc --version`.
 
 From the west workspace in the [Hello quick start](../README.md#run-a-sample),
 copy the sample and save one example in the copy as `hello.rb`. The sample
@@ -164,9 +165,10 @@ protocols even if UTF-8 indexing is enabled.
 
 ### Check idioms before porting
 
-The following choices apply to mruby/c 4.0.0 with mrbc 4.0.0.
-Use the matching toolchain and run representative values through every new
-idiom on your target. The C method tables linked above and the upstream
+The following choices apply to mruby/c 4.0.0 with the recommended mruby
+4.1.1 compiler. Use the matching toolchain and run representative values
+through every new idiom on your target. The C method tables linked above and
+the upstream
 [Ruby library source](https://github.com/mrubyc/mrubyc/tree/release4.0.0/mrblib)
 cover different parts of the API.
 
@@ -180,6 +182,7 @@ cover different parts of the API.
 | `Struct`, open classes, and metaprogramming | Prefer small classes with explicit methods and accessors. Verify the entry points the application calls. |
 | `private` or `protected` as an access boundary | Enforce privileged operations in the native API. The fixed runtime can accept external calls to methods marked private or protected. |
 | General-purpose `pack` or `unpack` for packets | Write and test fixed-width field readers and writers with an explicit byte order. |
+| Regular expressions | Do not use `Regexp` literals or match globals. mruby 4.1 adds `mruby-regexp` to full mruby, but mruby/c 4.0.0 has no `Regexp` or `MatchData` implementation. Use fixed byte or string parsing. |
 | RBS declarations | Keep them with the application as interface documentation or host tooling input. Validate arguments where Ruby crosses into C. |
 
 ## Schedule work and recover from failures
