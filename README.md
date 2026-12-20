@@ -166,19 +166,19 @@ peripheral I/O design.
 
 ### Redirect the mruby/c console
 
-Include `<mrubyc_console.h>` and call
-`mrubyc_console_set_sink(sink, user)` to replace mruby/c HAL stdout output.
-The sink receives `(user, fd, bytes, length)` synchronously in the calling
-task, outside the registration lock. The buffer may contain NUL bytes and
+Include `<hal.h>` and call
+`mrbc_hal_set_console_sink(sink)` to replace mruby/c HAL stdout output.
+The sink receives `(fd, buf, nbytes)` synchronously in the calling
+task. The buffer may contain NUL bytes and
 is valid only for the duration of the call. Copy it before returning if
 needed. Keep the callback short and nonblocking, and do not reenter the
 VM or its console from the sink.
 
 Register or clear the sink from task context only.
-`mrubyc_console_set_sink(NULL, NULL)` restores the default. A concurrent
-change does not wait for an in-flight callback; stop VM output before
-releasing the old callback or its context. This API does not make the VM
-thread-safe.
+`mrbc_hal_set_console_sink(NULL)` restores the default. The HAL loads the
+callback without a spinlock; changing it does not wait for an in-flight
+callback. Synchronize any callback-owned state separately. This API does
+not make the VM thread-safe.
 
 The VM console and direct HAL writes to fd 1 (stdout) use the sink.
 Other descriptors (including stderr), SDK logging and HAL writes from
@@ -471,13 +471,10 @@ occurred during a build, simulation, or on hardware. Include the
 
 ### HAL maintenance
 
-The vendored runtime under `vendor/mrubyc/src` is unmodified. Zephyr HAL
-changes are tracked as Git patches in [`patches/`](patches), relative to
-`zephyr/`. `bash scripts/check-vendor.sh` applies them to a fresh copy of
-the pinned release HAL and checks for drift. After updating the vendor
-pin and runtime, run `bash scripts/check-vendor.sh --import-hal` to
-regenerate the HAL. If a patch fails to apply, rebase it explicitly
-before importing.
+The vendored runtime under `vendor/mrubyc/src` is unmodified and verified
+by `bash scripts/check-vendor.sh`. This project maintains its own HAL
+under [`zephyr/hal/`](zephyr/hal). When updating mruby/c, review upstream
+HAL contract changes and update and test this port separately.
 
 ### Release maintenance
 
@@ -502,8 +499,8 @@ the Release is broken, publish a new patch version.
 ## License
 
 The integration is distributed under the [BSD 3-Clause License](LICENSE).
-The bundled mruby/c runtime and [Zephyr HAL](zephyr/hal) come from the
+The bundled mruby/c runtime comes from the
 [release4.0.0 archive](https://github.com/mrubyc/mrubyc/releases/tag/release4.0.0).
-They retain the [mruby/c license](vendor/mrubyc/LICENSE), the
-[Unicode license](vendor/mrubyc/LICENSE.unicode), and the
-[HAL license](zephyr/hal/LICENSE).
+It retains the [mruby/c license](vendor/mrubyc/LICENSE) and the
+[Unicode license](vendor/mrubyc/LICENSE.unicode). The project-maintained
+[Zephyr HAL](zephyr/hal) retains its [upstream notices](zephyr/hal/LICENSE).

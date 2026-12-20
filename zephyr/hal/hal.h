@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*! @file
   @brief
   Hardware abstraction layer
@@ -25,7 +26,6 @@
 
 /***** Local headers ********************************************************/
 #include "vm_config.h"
-#include "mrubyc_console.h"
 
 /***** Constant values ******************************************************/
 /***** Macros ***************************************************************/
@@ -74,6 +74,7 @@ void mrbc_hal_init(void);
 void mrbc_hal_enable_irq(void);
 void mrbc_hal_disable_irq(void);
 int mrbc_hal_write(int fd, const void *buf, int nbytes);
+void mrbc_hal_set_console_sink(void (*sink)(int fd, const void *buf, int nbytes));
 int mrbc_hal_flush(int fd);
 void mrbc_hal_abort(const char *s);
 

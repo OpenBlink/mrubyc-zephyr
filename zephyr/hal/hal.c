@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*! @file
   @brief
   Hardware abstraction layer
@@ -18,6 +19,7 @@
 
 /***** Feature test switches ************************************************/
 /***** System headers *******************************************************/
+#include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 #include <zephyr/fatal.h>
@@ -35,17 +37,8 @@
 static unsigned int hal_irq_lock_key;
 static uint32_t hal_irq_lock_count;
 static uint8_t hal_sched_locked;
-static struct k_spinlock sink_lock;
-static mrubyc_console_sink_fn console_sink;
-static void *console_user;
-
-void mrubyc_console_set_sink(mrubyc_console_sink_fn sink, void *user)
-{
-  k_spinlock_key_t key = k_spin_lock(&sink_lock);
-  console_sink = sink;
-  console_user = user;
-  k_spin_unlock(&sink_lock, key);
-}
+typedef void (*console_sink_fn)(int fd, const void *buf, int nbytes);
+static _Atomic(console_sink_fn) console_sink;
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -65,6 +58,10 @@ static void mrubyc_haltimerhandler(struct k_timer *timer)
 K_TIMER_DEFINE(mrubyc_haltimer, mrubyc_haltimerhandler, NULL);
 
 /***** Global functions *****************************************************/
+void mrbc_hal_set_console_sink(void (*sink)(int fd, const void *buf, int nbytes))
+{
+  atomic_store_explicit(&console_sink, sink, memory_order_relaxed);
+}
 //================================================================
 /*!@brief
   initialize
@@ -134,12 +131,9 @@ int mrbc_hal_write(int fd, const void *buf, int nbytes)
   if( buf == NULL ) return -1;
 
   if( fd == 1 && !k_is_in_isr() ) {
-    k_spinlock_key_t key = k_spin_lock(&sink_lock);
-    mrubyc_console_sink_fn sink = console_sink;
-    void *user = console_user;
-    k_spin_unlock(&sink_lock, key);
+    console_sink_fn sink = atomic_load_explicit(&console_sink, memory_order_relaxed);
     if( sink != NULL ) {
-      sink(user, fd, buf, (size_t)nbytes);
+      sink(fd, buf, nbytes);
       return nbytes;
     }
   }

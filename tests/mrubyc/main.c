@@ -3,7 +3,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <mrubyc.h>
-#include <mrubyc_console.h>
 #include <zephyr/kernel.h>
 #if __has_include(<zephyr/sys/printk-hooks.h>)
 #include <zephyr/sys/printk-hooks.h>
@@ -285,6 +284,7 @@ struct console_sample {
 };
 
 static struct console_sample default_output;
+static struct console_sample sink_output;
 
 static int capture_printk(int ch)
 {
@@ -294,9 +294,10 @@ static int capture_printk(int ch)
 	return ch;
 }
 
-static void capture_console(void *user, int fd, const void *bytes, size_t length)
+static void capture_console(int fd, const void *bytes, int nbytes)
 {
-	struct console_sample *output = user;
+	struct console_sample *output = &sink_output;
+	const size_t length = (size_t)nbytes;
 
 	output->fd = fd;
 	output->length = length;
@@ -309,18 +310,18 @@ ZTEST(mrubyc, test_console_sink_and_default)
 {
 	static const char bytes[] = {'A', '\0', 'B'};
 	static const char diagnostic[] = {'E', 'R', 'R'};
-	struct console_sample output = {0};
 	int (*previous)(int) = __printk_get_hook();
 
 	default_output.length = 0;
 	__printk_hook_install(capture_printk);
-	mrubyc_console_set_sink(capture_console, &output);
+	sink_output = (struct console_sample){0};
+	mrbc_hal_set_console_sink(capture_console);
 	mrbc_nprint(bytes, sizeof(bytes));
 	size_t leaked = default_output.length;
 	int stderr_written = mrbc_hal_write(2, diagnostic, sizeof(diagnostic));
 	struct console_sample stderr_output = default_output;
 	default_output.length = 0;
-	mrubyc_console_set_sink(NULL, NULL);
+	mrbc_hal_set_console_sink(NULL);
 	mrbc_nprint(bytes, sizeof(bytes));
 	__printk_hook_install(previous);
 
@@ -328,9 +329,9 @@ ZTEST(mrubyc, test_console_sink_and_default)
 	zassert_equal(stderr_written, sizeof(diagnostic));
 	zassert_equal(stderr_output.length, sizeof(diagnostic));
 	zassert_mem_equal(stderr_output.bytes, diagnostic, sizeof(diagnostic));
-	zassert_equal(output.fd, 1);
-	zassert_equal(output.length, sizeof(bytes));
-	zassert_mem_equal(output.bytes, bytes, sizeof(bytes));
+	zassert_equal(sink_output.fd, 1);
+	zassert_equal(sink_output.length, sizeof(bytes));
+	zassert_mem_equal(sink_output.bytes, bytes, sizeof(bytes));
 	zassert_equal(default_output.length, sizeof(bytes));
 	zassert_mem_equal(default_output.bytes, bytes, sizeof(bytes));
 }

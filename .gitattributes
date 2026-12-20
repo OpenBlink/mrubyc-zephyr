@@ -1,6 +1,4 @@
-patches/*.patch -text
 vendor/mrubyc/** -text
-zephyr/hal/** -text
 scripts/check-vendor.sh text eol=lf
 scripts/fetch-mrubyc.sh text eol=lf
 zephyr/CMakeLists.txt text eol=lf
