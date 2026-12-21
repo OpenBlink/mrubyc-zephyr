@@ -37,8 +37,8 @@
 static unsigned int hal_irq_lock_key;
 static uint32_t hal_irq_lock_count;
 static uint8_t hal_sched_locked;
-typedef void (*console_sink_fn)(int fd, const void *buf, int nbytes);
-static _Atomic(console_sink_fn) console_sink;
+typedef void (*write_handler_fn)(int fd, const void *buf, int nbytes);
+static _Atomic(write_handler_fn) write_handler;
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -58,9 +58,9 @@ static void mrubyc_haltimerhandler(struct k_timer *timer)
 K_TIMER_DEFINE(mrubyc_haltimer, mrubyc_haltimerhandler, NULL);
 
 /***** Global functions *****************************************************/
-void mrbc_hal_set_console_sink(void (*sink)(int fd, const void *buf, int nbytes))
+void mrbc_hal_set_write_handler(void (*handler)(int fd, const void *buf, int nbytes))
 {
-  atomic_store_explicit(&console_sink, sink, memory_order_relaxed);
+  atomic_store_explicit(&write_handler, handler, memory_order_relaxed);
 }
 //================================================================
 /*!@brief
@@ -130,10 +130,10 @@ int mrbc_hal_write(int fd, const void *buf, int nbytes)
   if( nbytes == 0 ) return 0;
   if( buf == NULL ) return -1;
 
-  if( fd == 1 && !k_is_in_isr() ) {
-    console_sink_fn sink = atomic_load_explicit(&console_sink, memory_order_relaxed);
-    if( sink != NULL ) {
-      sink(fd, buf, nbytes);
+  if( !k_is_in_isr() ) {
+    write_handler_fn handler = atomic_load_explicit(&write_handler, memory_order_relaxed);
+    if( handler != NULL ) {
+      handler(fd, buf, nbytes);
       return nbytes;
     }
   }
