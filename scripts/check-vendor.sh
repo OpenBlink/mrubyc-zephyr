@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 archive=${1:-"$work/mrubyc.tar.gz"}
 
 bash "$repo/scripts/fetch-mrubyc.sh" "$archive"
-mkdir -p "$work/upstream" "$work/expected/src" "$work/hal"
+mkdir -p "$work/upstream" "$work/expected/src"
 tar -xzf "$archive" -C "$work/upstream" --strip-components=1
 cp "$work"/upstream/LICENSE{,.unicode} "$work/expected/"
 cp "$work"/upstream/src/*.{c,h} "$work/upstream/src/VERSION" "$work/expected/src/"
@@ -43,5 +43,4 @@ if [[ "$upstream_srcs" != "$module_srcs" ]]; then
   exit 1
 fi
 
-cp "$work/upstream/hal/zephyr/"hal.{c,h} "$work/upstream/LICENSE" "$work/hal/"
-diff -r "$work/hal" "$repo/zephyr/hal"
+printf 'Verified upstream runtime files and Zephyr build sources\n'

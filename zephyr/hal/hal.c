@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
 /*! @file
   @brief
   Hardware abstraction layer
@@ -18,6 +19,7 @@
 
 /***** Feature test switches ************************************************/
 /***** System headers *******************************************************/
+#include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 #include <zephyr/fatal.h>
@@ -35,6 +37,8 @@
 static unsigned int hal_irq_lock_key;
 static uint32_t hal_irq_lock_count;
 static uint8_t hal_sched_locked;
+typedef void (*write_handler_fn)(int fd, const void *buf, int nbytes);
+static _Atomic(write_handler_fn) write_handler;
 
 /***** Global variables *****************************************************/
 /***** Signal catching functions ********************************************/
@@ -54,6 +58,10 @@ static void mrubyc_haltimerhandler(struct k_timer *timer)
 K_TIMER_DEFINE(mrubyc_haltimer, mrubyc_haltimerhandler, NULL);
 
 /***** Global functions *****************************************************/
+void mrbc_hal_set_write_handler(void (*handler)(int fd, const void *buf, int nbytes))
+{
+  atomic_store_explicit(&write_handler, handler, memory_order_relaxed);
+}
 //================================================================
 /*!@brief
   initialize
@@ -112,17 +120,23 @@ void mrbc_hal_disable_irq(void)
 /*!@brief
   Write
 
-  @param  fd    dummy.
+  @param  fd    file descriptor.
   @param  buf   pointer of buffer.
   @param  nbytes        output byte length.
 */
 int mrbc_hal_write(int fd, const void *buf, int nbytes)
 {
-  (void)fd;
-
   if( nbytes < 0 ) return -1;
   if( nbytes == 0 ) return 0;
   if( buf == NULL ) return -1;
+
+  if( !k_is_in_isr() ) {
+    write_handler_fn handler = atomic_load_explicit(&write_handler, memory_order_relaxed);
+    if( handler != NULL ) {
+      handler(fd, buf, nbytes);
+      return nbytes;
+    }
+  }
 
   const char *p = (const char *)buf;
   for( int i = 0; i < nbytes; i++ ) {

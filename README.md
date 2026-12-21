@@ -164,6 +164,26 @@ See the [mruby/c application guide](docs/ruby-guide.md) for Ruby
 compatibility and recipes, task scheduling and cleanup, C bindings, and
 peripheral I/O design.
 
+### Redirect the mruby/c console
+
+Include `<hal.h>` and call
+`mrbc_hal_set_write_handler(handler)` to replace task-context
+`mrbc_hal_write` output for all file descriptors, including stdout and
+stderr. The handler receives `(fd, buf, nbytes)` synchronously, and
+`mrbc_hal_write` returns `nbytes` after the handler returns. The buffer
+may contain NUL bytes and is valid only for the duration of the call.
+Keep the handler short and nonblocking, and do not reenter the VM or HAL
+output from it.
+
+Register or clear the handler from task context only.
+`mrbc_hal_set_write_handler(NULL)` restores the default. The HAL loads the
+callback without a spinlock; changing it does not wait for an in-flight
+callback. Synchronize any callback-owned state separately. This API does
+not make the VM thread-safe.
+
+HAL writes from ISRs bypass the handler and use Zephyr `printk`,
+as do writes when no handler is set. SDK logging is unaffected.
+
 ## Upgrade from v3.4.1
 
 1. Change the module's west manifest revision to `v4.0.0` and run
@@ -448,6 +468,13 @@ configuration. For NCS, include the SDK version and whether the failure
 occurred during a build, simulation, or on hardware. Include the
 `mrbc --version` output when reporting a bytecode issue.
 
+### HAL maintenance
+
+The vendored runtime under `vendor/mrubyc/src` is unmodified and verified
+by `bash scripts/check-vendor.sh`. This project maintains its own HAL
+under [`zephyr/hal/`](zephyr/hal). When updating mruby/c, review upstream
+HAL contract changes and update and test this port separately.
+
 ### Release maintenance
 
 Before tagging, review the matching file under
@@ -471,8 +498,8 @@ the Release is broken, publish a new patch version.
 ## License
 
 The integration is distributed under the [BSD 3-Clause License](LICENSE).
-The bundled mruby/c runtime and [Zephyr HAL](zephyr/hal) come from the
+The bundled mruby/c runtime comes from the
 [release4.0.0 archive](https://github.com/mrubyc/mrubyc/releases/tag/release4.0.0).
-They retain the [mruby/c license](vendor/mrubyc/LICENSE), the
-[Unicode license](vendor/mrubyc/LICENSE.unicode), and the
-[HAL license](zephyr/hal/LICENSE).
+It retains the [mruby/c license](vendor/mrubyc/LICENSE) and the
+[Unicode license](vendor/mrubyc/LICENSE.unicode). The project-maintained
+[Zephyr HAL](zephyr/hal) retains its [upstream notices](zephyr/hal/LICENSE).
